@@ -18,62 +18,68 @@ async function loadCharacters() {
 
 function updateGuessCounter() {
   const remainingGuesses = maxGuesses - currentGuess;
-  console.log('Mise à jour du compteur :', { maxGuesses, currentGuess, remainingGuesses });
+  console.log("Mise à jour du compteur :", {
+    maxGuesses,
+    currentGuess,
+    remainingGuesses,
+  });
   document.getElementById("remaining-guesses").textContent = remainingGuesses;
 }
 
 function startNewGame() {
   if (!characters || characters.length === 0) {
-    console.error('Aucun personnage chargé pour démarrer une nouvelle partie');
+    console.error("Aucun personnage chargé pour démarrer une nouvelle partie");
     return;
   }
-  
+
   try {
     // Sélectionner un nouveau personnage cible
     targetCharacter = characters[Math.floor(Math.random() * characters.length)];
-    
+
     // Réinitialiser les variables de jeu
     currentGuess = 0;
     gameOver = false;
-    
+
     // Réinitialiser l'interface
     const guessesContainer = document.querySelector(".guesses");
     const hintsContainer = document.querySelector(".hints");
-    
+
     if (guessesContainer) guessesContainer.innerHTML = "";
     if (hintsContainer) hintsContainer.innerHTML = "";
-    
+
     const guessInput = document.getElementById("guess-input");
     const guessBtn = document.getElementById("guess-btn");
-    const suggestionsContainer = document.getElementById('suggestions');
-    
+    const suggestionsContainer = document.getElementById("suggestions");
+
     if (guessInput) {
       guessInput.value = "";
       guessInput.disabled = false;
       guessInput.focus();
     }
-    
+
     if (guessBtn) {
       guessBtn.disabled = false;
     }
-    
+
     if (suggestionsContainer) {
-      suggestionsContainer.innerHTML = '';
-      suggestionsContainer.style.display = 'none';
+      suggestionsContainer.innerHTML = "";
+      suggestionsContainer.style.display = "none";
     }
-    
+
     // Réinitialiser le compteur de tentatives
     updateGuessCounter();
-    
-    console.log('Nouvelle partie commencée. Personnage cible:', targetCharacter?.name || 'inconnu');
-    
+
+    console.log(
+      "Nouvelle partie commencée. Personnage cible:",
+      targetCharacter?.name || "inconnu"
+    );
+
     // Forcer le rafraîchissement de l'UI
     setTimeout(() => {
       if (guessInput) guessInput.focus();
     }, 50);
-    
   } catch (error) {
-    console.error('Erreur lors du démarrage d\'une nouvelle partie:', error);
+    console.error("Erreur lors du démarrage d'une nouvelle partie:", error);
   }
 }
 
@@ -87,8 +93,8 @@ function checkGuess() {
   if (!guess) return;
 
   // Liste des personnages déjà devinés
-  const guessedCharacters = Array.from(document.querySelectorAll('.guess')).map(guess => 
-    guess.querySelector('.character-image').alt
+  const guessedCharacters = Array.from(document.querySelectorAll(".guess")).map(
+    (guess) => guess.querySelector(".character-image").alt
   );
 
   // Vérifier si le personnage a déjà été deviné
@@ -98,21 +104,29 @@ function checkGuess() {
   }
 
   // Recherche exacte du personnage (nom ou aka)
-  let guessedCharacter = characters.find(char => 
-    char.name.toLowerCase() === guess.toLowerCase() || 
-    (char.aka && char.aka.toLowerCase().split(',').some(aka => 
-      aka.trim().toLowerCase() === guess.toLowerCase()
-    ))
+  let guessedCharacter = characters.find(
+    (char) =>
+      char.name.toLowerCase() === guess.toLowerCase() ||
+      (char.aka &&
+        char.aka
+          .toLowerCase()
+          .split(",")
+          .some((aka) => aka.trim().toLowerCase() === guess.toLowerCase()))
   );
 
   // Si pas trouvé, essayer une recherche partielle plus stricte
   if (!guessedCharacter) {
     // Vérifier si l'utilisateur a tapé un nom partiel qui correspond à plusieurs personnages
-    const matchingCharacters = characters.filter(char => 
-      char.name.toLowerCase().includes(guess.toLowerCase()) ||
-      (char.aka && char.aka.toLowerCase().split(',').some(aka => 
-        aka.trim().toLowerCase().includes(guess.toLowerCase())
-      ))
+    const matchingCharacters = characters.filter(
+      (char) =>
+        char.name.toLowerCase().includes(guess.toLowerCase()) ||
+        (char.aka &&
+          char.aka
+            .toLowerCase()
+            .split(",")
+            .some((aka) =>
+              aka.trim().toLowerCase().includes(guess.toLowerCase())
+            ))
     );
 
     if (matchingCharacters.length === 1) {
@@ -120,7 +134,9 @@ function checkGuess() {
       guessedCharacter = matchingCharacters[0];
     } else if (matchingCharacters.length > 1) {
       // Plusieurs personnages correspondent, demander à être plus précis
-      alert(`Plusieurs personnages correspondent à "${guess}". Soyez plus précis.`);
+      alert(
+        `Plusieurs personnages correspondent à "${guess}". Soyez plus précis.`
+      );
       return;
     }
   }
@@ -138,17 +154,18 @@ function checkGuess() {
   displayGuess(guessedCharacter, result);
 
   // Vérifier si le joueur a gagné ou perdu
-  const isCorrect = JSON.stringify(guessedCharacter) === JSON.stringify(targetCharacter);
+  const isCorrect =
+    JSON.stringify(guessedCharacter) === JSON.stringify(targetCharacter);
   const isLastGuess = currentGuess >= maxGuesses;
 
   if (isCorrect || isLastGuess) {
     gameOver = true;
     const guessInput = document.getElementById("guess-input");
     const guessBtn = document.getElementById("guess-btn");
-    
+
     if (guessInput) guessInput.disabled = true;
     if (guessBtn) guessBtn.disabled = true;
-    
+
     showEndGameModal(isCorrect);
   }
 
@@ -158,7 +175,7 @@ function checkGuess() {
 
 // Comparer les personnages
 function compareCharacters(guess, target) {
-  console.log('Comparaison des personnages :', { guess, target });
+  console.log("Comparaison des personnages :", { guess, target });
   return {
     name:
       guess.name === target.name
@@ -169,18 +186,34 @@ function compareCharacters(guess, target) {
         : "incorrect",
     role: guess.role === target.role ? "correct" : "incorrect",
     gender: guess.gender === target.gender ? "correct" : "incorrect",
+    house: guess.house === target.house ? "correct" : "incorrect",
+    size: (() => {
+      // Extraire la valeur numérique de la taille (ignore 'm' ou autres caractères)
+      const guessSize = parseFloat(
+        (guess.size || "").toString().replace(/[^\d\.]/g, "")
+      );
+      const targetSize = parseFloat(
+        (target.size || "").toString().replace(/[^\d\.]/g, "")
+      );
+      if (isNaN(guessSize) || isNaN(targetSize)) return "unknown";
+      if (guessSize === targetSize) return "correct";
+      // Flèche vers le haut si la taille cherchée est plus grande
+      return guessSize < targetSize ? "larger" : "smaller";
+    })(),
+    skin: guess.skin === target.skin ? "correct" : "incorrect",
     hair: guess.hair === target.hair ? "correct" : "incorrect",
-    location:
-      guess.location === target.location
-        ? "correct"
-        : "incorrect",
+    blood: guess.blood === target.blood ? "correct" : "incorrect",
+    appearence:
+      guess.appearence === target.appearence ? "correct" : "incorrect",
     affiliation:
       guess.affiliation === target.affiliation ? "correct" : "incorrect",
+    signature: guess.signature === target.signature ? "correct" : "incorrect",
+    corps: guess.corps === target.corps ? "correct" : "incorrect",
   };
 }
 
 function displayGuess(character, result) {
-  console.log('Affichage du personnage :', { character, result });
+  console.log("Affichage du personnage :", { character, result });
   const guessElement = document.createElement("div");
   guessElement.className = "guess";
 
@@ -198,207 +231,238 @@ function displayGuess(character, result) {
     "name",
     "role",
     "gender",
+    "house",
+    "size",
+    "skin",
     "hair",
-    "location",
+    "blood",
+    "appearence",
     "affiliation",
+    "signature",
+    "corps",
   ];
 
   properties.forEach((prop, index) => {
     const tile = document.createElement("div");
-    tile.className = `character-tile ${result[prop]}`;
-    const propertyValue = character[prop] || "N/A";
-    tile.textContent = `${index + 1}. ${propertyValue}`;
+    let tileClass = `character-tile ${result[prop]}`;
+    let propertyValue = character[prop] || "N/A";
+    tile.title = propertyValue;
+    // Pour la taille, ajoute une flèche selon la logique demandée
+    if (prop === "size") {
+      if (result[prop] === "unknown") {
+        tileClass += " unknown";
+        tile.textContent = `${index + 1}. ${propertyValue}`;
+      } else if (result[prop] === "larger") {
+        tileClass += " directional larger";
+        tile.innerHTML = `${
+          index + 1
+        }. ${propertyValue} <span class="size-arrow" title="plus grand">↑</span>`;
+      } else if (result[prop] === "smaller") {
+        tileClass += " directional smaller";
+        tile.innerHTML = `${
+          index + 1
+        }. ${propertyValue} <span class="size-arrow" title="plus petit">↓</span>`;
+      } else {
+        tile.textContent = `${index + 1}. ${propertyValue}`;
+      }
+    } else {
+      tile.textContent = `${index + 1}. ${propertyValue}`;
+    }
+    tile.className = tileClass;
     guessElement.appendChild(tile);
   });
 
-  document.querySelector(".guesses").appendChild(guessElement);
+  document.querySelector(".guesses").prepend(guessElement);
 }
 
 // Fonction pour afficher les suggestions
 function showSuggestions(matches) {
-  const suggestionsContainer = document.getElementById('suggestions');
+  const suggestionsContainer = document.getElementById("suggestions");
   if (!suggestionsContainer) {
-    console.error('Élément suggestions non trouvé dans le DOM');
+    console.error("Élément suggestions non trouvé dans le DOM");
     return;
   }
-  
-  suggestionsContainer.innerHTML = '';
-  
+
+  suggestionsContainer.innerHTML = "";
+
   if (!matches || matches.length === 0) {
-    suggestionsContainer.style.display = 'none';
+    suggestionsContainer.style.display = "none";
     return;
   }
-  
+
   // Afficher les 5 premières correspondances
   matches.slice(0, 5).forEach((character) => {
     if (!character) return;
-    
-    const suggestion = document.createElement('div');
-    suggestion.className = 'suggestion-item';
-    
+
+    const suggestion = document.createElement("div");
+    suggestion.className = "suggestion-item";
+
     // Créer un conteneur pour l'image et le nom
-    const suggestionContent = document.createElement('div');
-    suggestionContent.className = 'suggestion-content';
-    
+    const suggestionContent = document.createElement("div");
+    suggestionContent.className = "suggestion-content";
+
     // Ajouter l'image du personnage
-    const charImage = document.createElement('img');
-    charImage.src = character.image || 'images/characters/default.webp';
+    const charImage = document.createElement("img");
+    charImage.src = character.image || "images/characters/default.webp";
     charImage.alt = character.name;
-    charImage.className = 'suggestion-image';
-    
+    charImage.className = "suggestion-image";
+
     // Ajouter le nom du personnage
-    const nameSpan = document.createElement('span');
+    const nameSpan = document.createElement("span");
     nameSpan.textContent = character.name;
-    
+
     // Assembler les éléments
     suggestionContent.appendChild(charImage);
     suggestionContent.appendChild(nameSpan);
     suggestion.appendChild(suggestionContent);
-    
+
     // Gestion du clic sur une suggestion
-    suggestion.addEventListener('click', (e) => {
+    suggestion.addEventListener("click", (e) => {
       e.stopPropagation();
-      const guessInput = document.getElementById('guess-input');
+      const guessInput = document.getElementById("guess-input");
       if (guessInput) {
         guessInput.value = character.name;
-        suggestionsContainer.style.display = 'none';
+        suggestionsContainer.style.display = "none";
         checkGuess();
       }
     });
-    
+
     suggestionsContainer.appendChild(suggestion);
   });
-  
-  suggestionsContainer.style.display = 'block';
+
+  suggestionsContainer.style.display = "block";
 }
 
 // Fonction pour mettre en surbrillance la suggestion sélectionnée avec les flèches
 function highlightSuggestion(direction) {
-  const suggestions = document.querySelectorAll('.suggestion-item');
+  const suggestions = document.querySelectorAll(".suggestion-item");
   if (suggestions.length === 0) return;
-  
+
   let currentIndex = -1;
   suggestions.forEach((suggestion, index) => {
-    if (suggestion.classList.contains('highlighted')) {
-      suggestion.classList.remove('highlighted');
+    if (suggestion.classList.contains("highlighted")) {
+      suggestion.classList.remove("highlighted");
       currentIndex = index;
     }
   });
-  
-  if (direction === 'down') {
+
+  if (direction === "down") {
     currentIndex = (currentIndex + 1) % suggestions.length;
-  } else if (direction === 'up') {
+  } else if (direction === "up") {
     currentIndex = (currentIndex - 1 + suggestions.length) % suggestions.length;
   } else {
     return;
   }
-  
-  suggestions[currentIndex].classList.add('highlighted');
-  suggestions[currentIndex].scrollIntoView({ block: 'nearest' });
-  
+
+  suggestions[currentIndex].classList.add("highlighted");
+  suggestions[currentIndex].scrollIntoView({ block: "nearest" });
+
   // Mettre à jour l'input avec la suggestion sélectionnée
-  document.getElementById('guess-input').value = suggestions[currentIndex].textContent;
+  document.getElementById("guess-input").value =
+    suggestions[currentIndex].textContent;
 }
 
 // Afficher la modale de fin de partie
 function showEndGameModal(isWin) {
-  const modal = document.getElementById('endGameModal');
-  const modalTitle = document.getElementById('modalTitle');
-  const modalMessage = document.getElementById('modalMessage');
-  const modalImage = document.getElementById('modalCharacterImage');
-  
+  const modal = document.getElementById("endGameModal");
+  const modalTitle = document.getElementById("modalTitle");
+  const modalMessage = document.getElementById("modalMessage");
+  const modalImage = document.getElementById("modalCharacterImage");
+
   if (isWin) {
-    modalTitle.textContent = 'Félicitations !';
+    modalTitle.textContent = "Félicitations !";
     modalMessage.textContent = `Vous avez trouvé ${targetCharacter.name} en ${currentGuess} essai(s) !`;
   } else {
-    modalTitle.textContent = 'Partie terminée';
+    modalTitle.textContent = "Partie terminée";
     modalMessage.textContent = `Dommage ! Le personnage était ${targetCharacter.name}`;
   }
-  
+
   modalImage.src = targetCharacter.image;
-  modal.style.display = 'flex';
+  modal.style.display = "flex";
 }
 
 // Fonction pour initialiser le bouton Rejouer
 function initPlayAgainButton() {
-  const playAgainBtn = document.getElementById('playAgainBtn');
+  const playAgainBtn = document.getElementById("playAgainBtn");
   if (playAgainBtn) {
     // Supprimer tous les écouteurs existants
     const newPlayAgainBtn = playAgainBtn.cloneNode(true);
     playAgainBtn.parentNode.replaceChild(newPlayAgainBtn, playAgainBtn);
-    
+
     // Ajouter le nouvel écouteur
-    newPlayAgainBtn.addEventListener('click', (e) => {
+    newPlayAgainBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      console.log('Bouton Rejouer cliqué');
-      
+      console.log("Bouton Rejouer cliqué");
+
       // Fermer la modale
-      const modal = document.getElementById('endGameModal');
+      const modal = document.getElementById("endGameModal");
       if (modal) {
-        modal.style.display = 'none';
+        modal.style.display = "none";
       }
-      
+
       // Réinitialiser le jeu
       try {
         startNewGame();
       } catch (error) {
-        console.error('Erreur lors de la réinitialisation du jeu:', error);
+        console.error("Erreur lors de la réinitialisation du jeu:", error);
         // En cas d'erreur, recharger la page
         window.location.reload();
       }
     });
-    
+
     return newPlayAgainBtn;
   } else {
-    console.error('Bouton Rejouer non trouvé dans le DOM');
+    console.error("Bouton Rejouer non trouvé dans le DOM");
   }
   return null;
 }
 
 // Initialisation du jeu
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener("DOMContentLoaded", () => {
   // Initialiser le bouton Rejouer
   initPlayAgainButton();
-  
+
   // Charger les personnages et démarrer une nouvelle partie
   loadCharacters();
-  
+
   // Gestionnaire d'événement pour le champ de recherche
-  const guessInput = document.getElementById('guess-input');
-  const suggestionsContainer = document.getElementById('suggestions');
-  
+  const guessInput = document.getElementById("guess-input");
+  const suggestionsContainer = document.getElementById("suggestions");
+
   if (guessInput) {
     // Gestion de la saisie dans le champ de recherche
-    guessInput.addEventListener('input', handleSearchInput);
-    
+    guessInput.addEventListener("input", handleSearchInput);
+
     // Gestion de la touche Entrée
-    guessInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        const highlighted = document.querySelector('.suggestion-item.highlighted');
+    guessInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        const highlighted = document.querySelector(
+          ".suggestion-item.highlighted"
+        );
         if (highlighted) {
           e.preventDefault();
           guessInput.value = highlighted.textContent.trim();
           if (suggestionsContainer) {
-            suggestionsContainer.style.display = 'none';
+            suggestionsContainer.style.display = "none";
           }
         }
         checkGuess();
-      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
-        highlightSuggestion(e.key === 'ArrowDown' ? 'down' : 'up');
-      } else if (e.key === 'Escape') {
+        highlightSuggestion(e.key === "ArrowDown" ? "down" : "up");
+      } else if (e.key === "Escape") {
         if (suggestionsContainer) {
-          suggestionsContainer.style.display = 'none';
+          suggestionsContainer.style.display = "none";
         }
       }
     });
   }
-  
+
   // Cacher les suggestions quand on clique en dehors
-  document.addEventListener('click', (e) => {
-    const suggestionsContainer = document.getElementById('suggestions');
-    if (suggestionsContainer && !e.target.closest('.search-container')) {
-      suggestionsContainer.style.display = 'none';
+  document.addEventListener("click", (e) => {
+    const suggestionsContainer = document.getElementById("suggestions");
+    if (suggestionsContainer && !e.target.closest(".search-container")) {
+      suggestionsContainer.style.display = "none";
     }
   });
 });
@@ -407,122 +471,126 @@ document.addEventListener('DOMContentLoaded', () => {
 function handleSearchInput(e) {
   // Vérifier si le jeu est en cours
   if (gameOver) {
-    console.log('La partie est terminée, la recherche est désactivée');
+    console.log("La partie est terminée, la recherche est désactivée");
     return;
   }
-  
+
   if (!characters || characters.length === 0) {
-    console.error('Aucun personnage chargé pour la recherche');
+    console.error("Aucun personnage chargé pour la recherche");
     return;
   }
-  
+
   const input = e.target.value.trim().toLowerCase();
-  const suggestionsContainer = document.getElementById('suggestions');
-  
+  const suggestionsContainer = document.getElementById("suggestions");
+
   if (!suggestionsContainer) {
-    console.error('Élément suggestions non trouvé dans le DOM');
+    console.error("Élément suggestions non trouvé dans le DOM");
     return;
   }
-  
+
   if (input.length === 0) {
-    suggestionsContainer.style.display = 'none';
+    suggestionsContainer.style.display = "none";
     return;
   }
-  
-  console.log('Recherche pour:', input);
-  
+
+  console.log("Recherche pour:", input);
+
   // Récupérer les noms des personnages déjà devinés
   const guessedNames = [];
-  document.querySelectorAll('.guess').forEach(guess => {
-    const nameElement = guess.querySelector('.character-tile');
+  document.querySelectorAll(".guess").forEach((guess) => {
+    const nameElement = guess.querySelector(".character-tile");
     if (nameElement) {
-      const nameText = nameElement.textContent.replace(/^\d+\.\s*/, '').trim();
+      const nameText = nameElement.textContent.replace(/^\d+\.\s*/, "").trim();
       guessedNames.push(nameText);
     }
   });
 
   // Filtrer les personnages qui correspondent à la recherche
-  const matches = characters.filter(character => {
+  const matches = characters.filter((character) => {
     if (!character?.name) return false;
-    
+
     // Vérifier si le personnage a déjà été deviné
-    const isAlreadyGuessed = guessedNames.some(name => 
-      name === character.name || 
-      (character.aka && character.aka.split(',').some(aka => aka.trim() === name))
+    const isAlreadyGuessed = guessedNames.some(
+      (name) =>
+        name === character.name ||
+        (character.aka &&
+          character.aka.split(",").some((aka) => aka.trim() === name))
     );
-    
+
     if (isAlreadyGuessed) return false;
-    
+
     // Vérifier si le nom ou l'alias correspond à la recherche
     const nameMatch = character.name.toLowerCase().includes(input);
     const akaMatch = character.aka?.toLowerCase().includes(input) || false;
-    
+
     return nameMatch || akaMatch;
   });
-  
-  console.log('Correspondances trouvées:', matches);
+
+  console.log("Correspondances trouvées:", matches);
   showSuggestions(matches);
 }
 
 // Initialisation du jeu
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener("DOMContentLoaded", () => {
   // Initialiser les éléments du DOM
-  const guessInput = document.getElementById('guess-input');
-  const guessBtn = document.getElementById('guess-btn');
-  const endGameModal = document.getElementById('endGameModal');
-  
+  const guessInput = document.getElementById("guess-input");
+  const guessBtn = document.getElementById("guess-btn");
+  const endGameModal = document.getElementById("endGameModal");
+
   // Gestionnaire d'événement pour le bouton Deviner
   if (guessBtn) {
-    guessBtn.addEventListener('click', checkGuess);
+    guessBtn.addEventListener("click", checkGuess);
   }
-  
+
   // Gestion de la saisie dans le champ de recherche
   if (guessInput) {
-    guessInput.addEventListener('input', handleSearchInput);
-    
+    guessInput.addEventListener("input", handleSearchInput);
+
     // Gestion des touches du clavier
-    guessInput.addEventListener('keydown', (e) => {
-      const suggestionsContainer = document.getElementById('suggestions');
-      
-      if (e.key === 'Enter') {
-        const highlighted = document.querySelector('.suggestion-item.highlighted');
+    guessInput.addEventListener("keydown", (e) => {
+      const suggestionsContainer = document.getElementById("suggestions");
+
+      if (e.key === "Enter") {
+        const highlighted = document.querySelector(
+          ".suggestion-item.highlighted"
+        );
         if (highlighted) {
           e.preventDefault();
           guessInput.value = highlighted.textContent.trim();
           if (suggestionsContainer) {
-            suggestionsContainer.style.display = 'none';
+            suggestionsContainer.style.display = "none";
           }
         }
         checkGuess();
-      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
-        highlightSuggestion(e.key === 'ArrowDown' ? 'down' : 'up');
-      } else if (e.key === 'Escape' && suggestionsContainer) {
-        suggestionsContainer.style.display = 'none';
+        highlightSuggestion(e.key === "ArrowDown" ? "down" : "up");
+      } else if (e.key === "Escape" && suggestionsContainer) {
+        suggestionsContainer.style.display = "none";
       }
     });
   }
-  
+
   // Fermer la modale en cliquant en dehors
   if (endGameModal) {
-    endGameModal.addEventListener('click', (e) => {
+    endGameModal.addEventListener("click", (e) => {
       if (e.target === endGameModal) {
-        endGameModal.style.display = 'none';
+        endGameModal.style.display = "none";
       }
     });
   }
-  
+
   // Cacher les suggestions quand on clique en dehors
-  document.addEventListener('click', (e) => {
-    const suggestionsContainer = document.getElementById('suggestions');
-    if (suggestionsContainer && !e.target.closest('.search-container')) {
-      suggestionsContainer.style.display = 'none';
+  document.addEventListener("click", (e) => {
+    const suggestionsContainer = document.getElementById("suggestions");
+    if (suggestionsContainer && !e.target.closest(".search-container")) {
+      suggestionsContainer.style.display = "none";
     }
   });
-  
+
   // Initialiser le bouton Rejouer
   initPlayAgainButton();
-  
+
   // Charger les personnages et démarrer une nouvelle partie
   loadCharacters();
 });
